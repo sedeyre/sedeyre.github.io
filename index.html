@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html class="" lang="">
 <html>
   <head>
@@ -14,11 +15,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="css/styles.css">   
-    <!-- <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css"> -->
+    <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>        
     <script src="https://www.gstatic.com/charts/loader.js"></script>
-    <!-- <script src="/js/turn.min.js"></script> -->
+
+    <script src="/js/turn.min.js"></script>
     <script src="/js/main.js" defer></script>
     <script src="/app/v3d.js"></script>
     </head>
@@ -27,9 +29,15 @@
         <div class="logo_1">XENOSEMANTICA</div>
         
         <div id="calendar_basic" class="calendar_basic_1" style="display: block;"></div>
+        
+        <div id="XNSMN" class="button" onclick="open_Book_Overlay()"></button>
+            <div class="logo_2">THE XNSMN BOOK</div>
+            <div class="logo_3">I STAND ON WINTER'S NIGHT</div>
+        </div>
+        
 
         <div id="calendar-shroud" style="display: none;">
-            <div id="shroud_instruct"><p>SCROLL > ZOOM +/-</p><p>LEFT HOLD > ROTATE</p><p>LEFT CLICK > STOP ROTATING</p></div>
+            <div id="shroud_instruct"><p>SCROLL > ZOOM +/-</p><p>LEFT HOLD > ROTATE</p><p>L/R CLICK > STOP AUTOROTATING</p></div>
         </div>
         <div id="overlay_ship" style="display: none;">
             <div id="closeOverlay">x</div>
@@ -39,7 +47,27 @@
 
         <div id="overlay_regular" class="overlay_regular">
                 <div class="overlay_regular_content" id="overlay_regular_content"></div>
-        </div>  
+        </div>
+
+        <div id="book_overlay" style="display: none;">
+            <div id="closeBook" onclick="close_Book_Overlay()">x</div>
+            <div class="book-wrapper">            
+            <div class="aspect">                
+                <div class="aspect-inner">                    
+                    <div id="book">        
+                        <div class="hard"><img src="/assets/cover.jpg" class="cover"></div>                     
+                        <div class="hard"></div>                                           
+                    </div>                     
+                    <div class="slidecontainer">                                       
+                        <input type="range" min="1" max="700" value="1" step="2" class="slider" id="slideRange">                        
+                    </div>
+                    <div class="book-back"><button class="button" onclick="switch_back()">BACK</button></div>                                       
+                </div>                              
+            </div>
+        </div>
+        </div>
+        
+        
   
     </body>
   

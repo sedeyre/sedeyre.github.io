@@ -17,10 +17,14 @@ const make_charts = function() {
 
     google.charts.load('current', {
       callback: function () {
-      drawChart(res);
+      drawChart(res);      
     },
     packages: ["calendar"]
     });
+    // NOTE: the book is NOT built here anymore. It is built lazily on the first
+    // open of the book overlay (see open_Book_Overlay), because turn.js must
+    // measure #book while it is visible. make_charts() can also run more than
+    // once, which would have re-initialised the book.
   });
 };
 
@@ -747,7 +751,7 @@ function setupCloseOverlayListener() {
 }
 
 // =====================================================================
-// === CALENDAR/BOOK FUNCTIONS  ===
+// === CALENDAR FUNCTIONS  ===
 // =====================================================================
 
 function drawChart(json_obj) {
@@ -799,7 +803,7 @@ function drawChart(json_obj) {
   const underYearSpace = 12;
 
   const heightPerYearBlock = (CALENDAR_HEIGHT_MULTIPLIER * cellSize_) + underYearSpace;
-  var estimatedHeight = (numberOfYears * heightPerYearBlock) + 20;
+  var estimatedHeight = (numberOfYears * heightPerYearBlock) + 60;
 
   var options = {
 
@@ -1001,3 +1005,385 @@ window.addEventListener('resize', function (e) {
   }, 250);
 });
 
+
+// ALL BOOK FUNCTIONS
+
+let mem_page = 1; // page to get back to
+
+let book_built = false;
+
+function makeBook(json_Obj) {      
+  if (book_built) return;   // never initialise turn.js twice
+  book_built = true;
+  
+  var count = -1;
+  // the lenght of the entry's string in content
+  var str_cont_length = 49;
+  var flag = true;  
+  var entries_count = json_Obj.length;
+  // starters are pages coming before the main content, the number of starters is correlated with the Obj length divided by the number of entries per page in one Contents section;
+  var n_contents_entries = 15;
+  // also we have to add 2 hard start pages already added in index page + 4 starting fillers = 6
+  var n_starters = (Math.ceil(entries_count / n_contents_entries) + 6);
+  // define max number of filler pages to be added after last contents' page, odd and even
+  const max_afterfillers_even = 3;
+  const max_afterfillers_odd = 2;
+  // number of the first page of the main section
+  var first_main_page;
+  // the overall number of pages
+  var volume; 
+  // define the number of the first page of the main content (not equal to absolute page)
+  var virtual_page = 1;
+
+  var slider = document.getElementById("slideRange");
+  var output = document.getElementById("volume");
+  var eventdate = document.getElementById("event_date");     
+  // output.innerHTML = slider.value;
+  // eventdate.innerHTML = "date";        
+
+  // define the number of the first main page, which must be always even, and an overall volume 
+  if ((n_starters % 2) == 0) {
+    first_main_page = n_starters + max_afterfillers_even + 1;    
+    volume = (entries_count * 2) + n_starters + max_afterfillers_even;
+  }
+  else {
+    first_main_page = n_starters + max_afterfillers_odd + 1;    
+    volume = (entries_count * 2) + n_starters + max_afterfillers_odd;
+  }
+  
+  $("#book").turn({
+                  pages: volume,                                                  
+                  duration: 2000,
+                  gradients: true,
+                  turnCorners: "bl,br",
+                  elevation: 100,                           
+                  autoCenter: true});
+ 
+  // **lets populate the Contents section with contents pages** //
+  // make an array with all contents entries
+  const all_contents_entries = make_all_entries(json_Obj, first_main_page);
+  
+  function make_all_entries(json_Obj, first_main_page) { 
+        const str_array = [];        
+        //we need shift_count growing to make switch_page pointer work correctly as json_Obj length = number of pages / 2 
+        let shift_count = 0;
+        let content_str = '';
+        let virtual = 1;
+        for (let s in json_Obj) {
+                shift_count++;
+                virtual+=2;
+                let switch_page = parseInt(s) + first_main_page + shift_count;
+                let verse_str = json_Obj[s].verse;
+                let verse_arr = verse_str.split("<br/>");
+                let str_ = verse_arr[0];
+                // reduce string length if long
+                if (str_.length > str_cont_length) {
+                  let str__ = str_.split(",", 1);
+                  if (str__[0].length > str_cont_length) {   
+                    let str_conc = '';                 
+                    let str___ = str__[0].split(" ", 6);
+                    for (let i = 0; i < str___.length; i++) {str_conc += str___[i] + " "}
+                    content_str = `<button class="content_button" onclick="switch_page(${switch_page})">${str_conc} <span class='ital'>${(virtual)}</span></button>`;
+                  }
+                  else {content_str = `<button class="content_button" onclick="switch_page(${switch_page})">${str__[0]} <span class='ital'>${(virtual)}</span></button>`;}
+                }
+                else {
+                  content_str = `<button class="content_button" onclick="switch_page(${switch_page})">${str_} <span class='ital'>${(virtual)}</span></button>`;
+                }                
+                str_array.push(content_str);
+        }
+        return str_array;
+      }
+
+  add_contents(all_contents_entries, n_starters, n_contents_entries, $("#book"));
+  
+  function add_contents(all_contents_entries, n_starters, n_contents_entries, book) {
+      let slice_start = 0;
+      let slice_end = n_contents_entries;
+      let filler3 = "<div class='filler3'><p id='filler3-1'><span class='norm'>I</span> <span class='norm'>S</span>tand <span class='norm'>O</span>n <span class='norm'>W</span>inter's <span class='norm'>N</span>ight</p><p id='filler3-2'><span class='norm'>b</span>y</p><p id='filler3-3'><span class='norm'>X</span>enosemantica</p></div>";
+      addFiller(3, `${volume}`, book);
+      addFiller(4, '', book);
+      addFiller(5, filler3, book);
+      addFiller(6, '', book); 
+      for (let content_page = 7; content_page <= n_starters; content_page++) {            
+            let new_array = all_contents_entries.slice(slice_start, slice_end);
+            if (new_array.length < n_contents_entries) {
+              let n_empties = n_contents_entries - new_array.length;              
+              for (let e = 0; e <= n_empties; e++) {
+                new_array.push('');
+              }
+              addContentPage(content_page, new_array, book);
+            }
+            else {
+              addContentPage(content_page, new_array, book);
+              slice_start += n_contents_entries;
+              slice_end += n_contents_entries;
+            }            
+      }        
+    }
+  
+  // add filler pages after the last Contents page, odd or even 
+  var filler = "<div class='filler3'><p id='filler3-1'><span class='norm'>I</span> <span class='norm'>S</span>tand <span class='norm'>O</span>n <span class='norm'>W</span>inter's <span class='norm'>N</span>ight</p>";
+  if ((n_starters % 2) == 0) { 
+    addFiller(n_starters + 1, '', $("#book"));
+    addFiller(n_starters + 2, '', $("#book"));
+    addFiller(n_starters + 3, filler, $("#book"));
+  }
+  else {     
+    addFiller(n_starters + 1, '', $("#book"));  
+    addFiller(n_starters + 2, filler, $("#book"));
+  }
+  
+
+  for (let page = first_main_page; page <= volume; page++) {
+      virtual_page++;
+      if ((page % 2) == 0) {        
+          if (flag == true) {flag = false;}
+          else {flag = true;}
+          count++;                   
+          addPage(page, json_Obj, count, $("#book"), virtual_page, flag);                               
+      }
+      else {
+          if (page == (first_main_page + 2)) {
+              let count_odd = count;              
+              addPage(page, json_Obj, count_odd, $("#book"), virtual_page, flag);
+          }
+          else {
+              let count_odd = count;              
+              addPage(page, json_Obj, count_odd, $("#book"), virtual_page, flag);
+          }
+      }    
+  }
+
+  // add 3 closers NB!!! last odd page is added automatically but returns NaN, important for the slider call
+  var last_page0 = volume +1;
+  var last_page1 = volume +2;
+  var last_page2 = volume +3;          
+
+  let html_page_last = ``;                                      
+              var element = $("<div />").html(html_page_last).addClass("page");
+  let html_hard0 = ``;                                      
+              var element_hard0 = $("<div />").html(html_hard0).addClass("hard");
+  let html_hard1 = `<img src="assets/back_cover.jpg" class="cover">`;                                      
+              var element_hard1 = $("<div />").html(html_hard1).addClass("hard");
+  
+  $("#book").turn("addPage", element, last_page0);
+  $("#book").turn("addPage", element_hard0, last_page1);
+  $("#book").turn("addPage", element_hard1, last_page2);
+
+  // define the overall number of slider's range including n-closers
+  var n_closers = 4;
+  $("input").attr('max', (volume + n_closers));  
+
+  slider.oninput = function() {
+      let page_ = this.value;
+      // make last odd closer page accesable: 
+      // if step="2" we can't see the third (even) closer page as a last odd page is NaN  
+      if (page_ == volume +4) {
+          page_ = volume +3;
+          $("#book").turn("page", page_);
+      }
+      else {
+          // output.innerHTML = this.value;
+          $("#book").turn("page", page_);
+          mem_page = 7;               
+      }
+  }
+
+  $("#book").bind("turning", function (event, page) {
+    $("input[type=range]").val(page);
+    // output.innerHTML = page;
+    // eventdate.innerHTML = $(`#${page}`).text();                 
+  })
+
+  bookclick();
+  function bookclick() {
+    $("#bt_book").attr("onclick", "switchOn_book()");
+  }
+}
+
+function addContentPage(content_page, new_array, book) {
+        let rom_int = integer_to_roman(content_page - 6);
+        let html = `                                  
+                  <p id="head_content">CONTENTS</p>
+                  <hr class="headers-R" />
+                  <p>                  
+                  <ul class="content">
+                      <li>${new_array[0]}</li>
+                      <li>${new_array[1]}</li>
+                      <li>${new_array[2]}</li>
+                      <li>${new_array[3]}</li>
+                      <li>${new_array[4]}</li>
+                      <li>${new_array[5]}</li>
+                      <li>${new_array[6]}</li>
+                      <li>${new_array[7]}</li>
+                      <li>${new_array[8]}</li>
+                      <li>${new_array[9]}</li>
+                      <li>${new_array[10]}</li>
+                      <li>${new_array[11]}</li>
+                      <li>${new_array[12]}</li>
+                      <li>${new_array[13]}</li>
+                      <li>${new_array[14]}</li>
+                  </ul>                  
+                  </p>
+                  <p id="p-footer-L">${rom_int}</p>                  
+                  `;
+
+        var elementContent = $("<div />").html(html);
+        book.turn("addPage", elementContent, content_page);
+}
+
+function addFiller(content_page, filler, book) {
+  let html = `${filler}`;
+  var elementFiller = $("<div />").html(html);
+  book.turn("addPage", elementFiller, content_page);
+}
+
+function addPage(page, json_Obj, count, book, virtual_page, flag) {
+  
+  let page_data = json_Obj[count];
+
+  if (!book.turn('hasPage', page)) {      
+      let left_title = '';
+      if (page % 2==0) {              
+              if (flag == true) {left_title = 'xnsmn'}
+              else {left_title = "i stand on winter's night"}
+              let html = `<p id="headers-title-L">${left_title}</p>
+                          <hr class="headers-L" />
+                          <img src=${page_data.img} class="insights">
+                          <p id="p-footer-L">${virtual_page}</p>`; 
+              var elementImage = $("<div />").html(html);
+              book.turn('addPage', elementImage, page);                                                           
+          }
+
+      else {  let d = new Date(page_data.date);
+              let date_options = {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',  hour: 'numeric', minute: 'numeric'};
+              let date_ = d.toLocaleDateString('en-us', date_options);
+              let number__ = parseInt(d.getDate());
+              let number_mod = number__.addSuffix();
+              let date_mod = date_.replace(number__, number_mod);              
+              let html = `<p id="headers-title-R">Object in the sky: ${page_data.name}</p>
+                          <hr class="headers-R" />
+                          <p class="verse">${page_data.verse}</p>                         
+                          <p class="date">${date_mod}</p>                          
+                          <p id="p-footer-R">${virtual_page}</p>`;                     
+              var elementVerse = $("<div />").html(html);
+              book.turn('addPage', elementVerse, page);                                            
+          }
+  }
+}
+
+// adding the ordinal suffix, turning 1, 2 and 3 into 1st, 2nd and 3rd
+Number.prototype.addSuffix = function() {
+  var n = this.toString().split('.')[0];
+  var lastDigits = n.substring(n.length - 2);
+  //add exception just for 11, 12 and 13
+  if(lastDigits==='11' || lastDigits==='12' || lastDigits==='13'){
+      return this+'<sup>th</sup>';
+  }
+  switch(n.substring(n.length - 1)) {
+      case '1': return this+'<sup>st</sup>';
+      case '2': return this+'<sup>nd</sup>';
+      case '3': return this+'<sup>rd</sup>';
+      default : return this+'<sup>th</sup>';
+  }
+};
+
+function switch_page(switch_page) {
+  mem_page = $("#book").turn('page');
+  $("#book").turn("page", switch_page);
+  return mem_page;
+}
+
+function switch_back() {
+    if (mem_page != 1) { 
+      $("#book").turn("page", mem_page);
+      if (mem_page == 5) {
+        mem_page = 1;
+      }
+      else {mem_page = 5;}
+    }
+    else {$("#book").turn("page", mem_page);}
+}
+
+// make responsive
+// (the calendar is already redrawn by the debounced resize handler in the
+// calendar section, so this handler only deals with the book)
+let bookResizeTimer;
+let bookNeedsResize = false;
+
+function isBookOverlayVisible() {
+  const overlay = document.getElementById('book_overlay');
+  return !!overlay && overlay.style.display !== 'none';
+}
+
+function resizeBook() {
+  const book = document.getElementById('book');
+  if (!book || !book_built) return;
+  // drop turn.js' inline pixel size so the CSS size (see #book in styles.css) is re-measured
+  book.style.width = '';
+  book.style.height = '';
+  $(book).turn('size', book.clientWidth, book.clientHeight);
+  bookNeedsResize = false;
+}
+
+window.addEventListener('resize', function () {
+  if (!book_built) return;
+  clearTimeout(bookResizeTimer);
+  bookResizeTimer = setTimeout(function () {
+    // a hidden book measures 0x0, so postpone until the overlay is opened again
+    if (isBookOverlayVisible()) resizeBook();
+    else bookNeedsResize = true;
+  }, 150);
+});
+
+//converts an integer to its Roman numeral representation
+function integer_to_roman(num) {
+  // Check if num is not a number, if so, return false.
+  if (typeof num !== 'number') 
+      return false; 
+
+  // Split the digits of num and store them in an array.
+  var digits = String(+num).split(""),
+  // Define an array representing Roman numeral symbols for different place values.
+  key = ["","C","CC","CCC","CD","D","DC","DCC","DCCC","CM",
+         "","x","xx","XXX","XL","L","LX","LXX","LXXX","XC",
+         "","i","ii","iii","iv","v","vi","vii","viii","ix"],
+  // Initialize an empty string to store the Roman numeral.
+  roman_num = "",
+  // Set a counter to determine the place value (ones, tens, hundreds, etc.).
+  i = 3;
+  // Iterate through the digits array to construct the Roman numeral representation.
+  while (i--)
+      roman_num = (key[+digits.pop() + (i * 10)] || "") + roman_num;
+  // Add 'M' symbols for the thousands place.
+  return Array(+digits.join("") + 1).join("M") + roman_num;
+}
+
+// OPEN+CLOSE BOOK OVERLAY - called when clicking on XNSMN div element
+
+function open_Book_Overlay() {
+  const overlay = document.getElementById('book_overlay');
+
+  overlay.style.display = 'flex';
+
+  get_Json.then(function (res) {
+    if (!book_built) makeBook(res);
+    else if (bookNeedsResize) resizeBook();
+  });
+
+  requestAnimationFrame(() => {
+    overlay.style.opacity = '1';
+    hideCalendarHoverLabel();
+  });
+}
+
+function close_Book_Overlay() {
+  const overlay = document.getElementById('book_overlay');
+
+  overlay.style.opacity = '0';
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    showCalendarHoverLabel();
+  }, 900); // matches the 0.9s opacity transition in styles.css
+}

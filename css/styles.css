@@ -19,15 +19,43 @@ body {
 .logo_1 {
   text-align: center;
   width: 100%;
-  margin-top: -2.2%;
-  margin-bottom: -6.7%;
+  margin-top: -1.2%;
+  margin-bottom: -5%;
   font-family: 'Orbitron', sans-serif;
   font-weight: 100;
   font-size: 9.7vw;
   font-kerning: auto;
   letter-spacing: -0.01vw;
   color: rgb(217, 216, 219);
-  animation: fadeIn ease 2s;
+  animation: fadeIn ease-in-out 5s;
+}
+
+.logo_2 {
+  text-align: center;
+  width: 100%;
+  margin-top: -2%;
+  /* margin-bottom: -6.7%; */
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 100;
+  font-size: 9vw;
+  font-kerning: auto;
+  letter-spacing: 0.2vw;
+  color: rgb(217, 216, 219);
+  animation: fadeIn ease-in-out 5s;
+}
+
+.logo_3 {
+  text-align: center;
+  width: 100%;
+  margin-top: -2.2%;
+  /* margin-bottom: 5.7%; */
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 100;
+  font-size: 6vw;
+  font-kerning: auto;
+  /* letter-spacing: -0.01vw; */
+  color: rgb(217, 216, 219);
+  animation: fadeIn ease-in-out 7s;
 }
 
 .calendar_basic_1 {
@@ -44,7 +72,7 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between; 
-  height: 100%;
+  /* height: 100%; */
 }
 
 img {
@@ -73,7 +101,7 @@ img {
   color: #04AA6D;
 }
 
-/* --- TOOLTIP AND ANIMATIONS (Unchanged) --- */
+/* --- TOOLTIP AND ANIMATIONS  --- */
 
 .google-visualization-tooltip {
   pointer-events: none;
@@ -129,11 +157,12 @@ img {
   background: #0f0312;
   padding: 1.5vw;
   width: 90%;
-  height: 40%;
-  max-width: 900px;
-  max-height: 800px;
+  height: auto;
+  max-width: 56vw;
+  min-height: 40%;
+  max-height: 85%;
   min-width: 300px;
-  overflow: auto;
+  overflow: hidden;
   border-radius: 1vw;
   color: #e0d4d4;
   box-shadow: 1vw 0.8vw 0.7vw 0.1vw rgba(10, 10, 10, 0.75);
@@ -155,7 +184,7 @@ img {
     .overlay_regular_content {
         padding-top: 3vw;
         width: 70%;
-        height: 40%;
+        max-width: none;
     }
 
     .text {
@@ -176,7 +205,7 @@ img {
 
     .overlay_regular_content {
         width: 75%; 
-        height: 50%; /* Maximizes limited vertical space */
+        min-height: 50%; /* Maximizes limited vertical space */
         padding: 1vw;
     }
 
@@ -221,14 +250,14 @@ img {
     .overlay_regular_content {
         padding: 4vw 2vw;
         width: 75%;
-        height: 55%;
+        min-height: 55%;
     }
     
     /* Stack content vertically in portrait */
     .container {
         flex-direction: column;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start   ;
         text-align: center;
     }
     
@@ -262,7 +291,7 @@ img {
 }
 
 
-/* --- SHIP OVERLAY (Unchanged) --- */
+/* --- SHIP OVERLAY  --- */
 
 #overlay_ship {
   position: fixed; top: 20vh; left: 25%; right: 25%; width: 50%; height: 50%;
@@ -434,4 +463,404 @@ img {
   #closeOverlay {  
   font-size: 2.6vh;
 }
+}
+
+/* book */
+
+#book_overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;               /* above calendar-shroud (99) and overlay_ship (1000) */
+  background: rgba(8, 15, 27, 0.901);
+  /* display is toggled by JS (none <-> flex), see open_Book_Overlay() */
+  opacity: 0;
+  transition: opacity 1.5s ease;
+
+  /* Book size: width-driven like the old layout (~77.8vw), but capped by the
+     viewport height so the book + slider + BACK button always fit on screen.
+     Spread ratio (two pages) = 1.41 : 1 */
+  --bw: min(62vw, calc((100vh - 200px) * 1.41));
+  --bh: calc(var(--bw) / 1.41);
+  /* "1vw" equivalent for text inside the book: scales with the BOOK, not the window */
+  --u: calc(var(--bw) / 77.8);
+}
+
+.book-wrapper {
+  display: flex;
+  align-items: center;       /* centre the book in the overlay, horizontally and vertically */
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding-top: 0.9vw;                /* was padding-top:50% -> pushed the book below the viewport */
+}
+.aspect {
+  position: relative;
+  width: var(--bw);
+}
+.aspect-inner {
+  position: relative;
+  width: 100%;
+}
+
+.book-back {
+  text-align: center;
+  margin-top: 14px;
+}
+.book-back .button {
+  background: transparent;
+  color: #C4C4C4;
+  border: 1px solid #525251;
+  border-radius: 4px;
+  padding: 4px 18px;
+  font-family: 'Courier New', Courier, monospace;
+  cursor: pointer;
+}
+.book-back .button:hover {
+  color: #04AA6D;
+  border-color: #04AA6D;
+}
+
+/* closing button X */
+#closeBook {
+  position: absolute;
+  top: 2%;
+  right: 2%;
+  z-index: 2000;
+  font-size: 3vh;
+  line-height: 1;
+  padding: 6px 10px;
+  color: #C4C4C4;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+#closeBook:hover {
+  color: #04AA6D;
+}
+
+#book {    
+  /* explicit size: turn.js measures these when it is initialised / resized */
+  width: 100%;
+  height: var(--bh);
+  transition: margin-left 0.25s ease-out;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  animation: fadeIn ease-in-out 3s;
+}
+
+.page{
+  height: 100%;
+  width: 100%;
+  background-color:#D4E6A4;  
+  font-size: calc(.95 * var(--u)); 
+}
+.verse{
+  padding-top: 37%;
+  padding-left: 20%;
+}
+.insights {
+  max-width: 100%;
+  height: 65%;
+  padding-left: 25%;
+  padding-top: 37%;
+  border-radius: 0%;
+}
+.date {  
+  padding-top: 23%;
+  padding-left: 20%;  
+}
+.name {
+  margin-top: -3%;
+  /* padding-top: 25%; */
+  color: grey;
+  padding-left: 13%;
+}
+
+#book .page-wrapper{
+  -webkit-perspective:3000px;
+  /* -moz-perspective:3000px; */
+  -ms-perspective:3000px;
+  -o-perspective:3000px;
+  perspective:3000px;
+}
+
+#book .hard{    
+  background:#ccc !important;
+  color:#333;
+  -webkit-box-shadow:inset 0 0 5px rgb(100, 92, 92);
+  /* -moz-box-shadow:inset 0 0 5px rgb(100, 92, 92); */
+  -o-box-shadow:inset 0 0 5px rgb(100, 92, 92);
+  -ms-box-shadow:inset 0 0 5px rgb(100, 92, 92);
+  box-shadow:inset 0 0 5px rgb(100, 92, 92);
+}
+
+#book .odd{
+  background:-webkit-gradient(linear, right top, left top, color-stop(0.95, #FAF7C8), color-stop(1, #DADADA));
+  background-image:-webkit-linear-gradient(right, #FAF7C8 95%, #C4C4C4 100%);
+  background-image:-moz-linear-gradient(right, #FAF7C8 95%, #C4C4C4 100%);
+  background-image:-ms-linear-gradient(right, #FAF7C8 95%, #C4C4C4 100%);
+  background-image:-o-linear-gradient(right, #FAF7C8 95%, #C4C4C4 100%);
+  background-image:linear-gradient(right, #FAF7C8 95%, #C4C4C4 100%);
+  -webkit-box-shadow:inset 0 0 5px rgb(100, 92, 92);
+  /* -moz-box-shadow:inset 0 0 5px rgb(100, 92, 92); */
+  -o-box-shadow:inset 0 0 5px rgb(100, 92, 92);
+  -ms-box-shadow:inset 0 0 5px rgb(100, 92, 92);
+  box-shadow:inset 0 0 5px rgb(100, 92, 92);
+}
+
+#book .even{
+  background:-webkit-gradient(linear, left top, right top, color-stop(0.95, #FAF7C8), color-stop(1, #dadada));
+  background-image:-webkit-linear-gradient(left, #FAF7C8 95%, #dadada 100%);
+  background-image:-moz-linear-gradient(left, #FAF7C8 95%, #dadada 100%);
+  background-image:-ms-linear-gradient(left, #FAF7C8 95%, #dadada 100%);
+  background-image:-o-linear-gradient(left, #FAF7C8 95%, #dadada 100%);
+  background-image:linear-gradient(left, #FAF7C8 95%, #dadada 100%);
+  -webkit-box-shadow:inset 0 0 5px #600;
+  /* -moz-box-shadow:inset 0 0 5px #600; */
+  -o-box-shadow:inset 0 0 5px #600;
+  -ms-box-shadow:inset 0 0 5px #600;
+  box-shadow:inset 0 0 5px #600;
+}
+
+#book .shadow{
+  -webkit-box-shadow: 50px 4px 30px rgb(65, 16, 16);
+  -moz-box-shadow: 50px 4px 10px rgb(44, 26, 26);
+  -ms-box-shadow: 0 4px 10px rgb(29, 6, 6);
+  -o-box-shadow: 0 4px 10px rgb(51, 32, 32);
+  box-shadow: 0 30px 70px rgb(0, 0, 0);
+}
+
+/* slider */
+.slidecontainer {
+/* margin-top: 3%; */
+margin: 18px auto 0;
+width: 50%; /* half of the book's width, centred under it */
+}
+
+.slider {
+-webkit-appearance: none;
+appearance: none;
+width: 100%;
+height: 4px;
+background: #d3d3d3;
+outline: none;
+opacity: 0.1;
+-webkit-transition: .9s;
+transition: opacity 1.5s;
+}
+
+#slideRange {
+  visibility: visible;
+}
+
+.slider:hover {
+opacity: 1;
+}
+
+.slider::-webkit-slider-thumb {
+-webkit-appearance: none;
+appearance: none;
+width: 25px;
+height: 13px;
+background: #04AA6D;
+cursor: pointer;
+}
+
+.slider::-moz-range-thumb {
+width: 25px;
+height: 12px;
+background: #04AA6D;
+cursor: pointer;
+}
+
+.range-value {
+  position: absolute;
+  top: -50%;
+}
+
+.range-value span {
+
+width: 30px;
+height: 24px;
+line-height: 24px;
+text-align: center;
+background: #000;
+color: #FAF7C8;
+font-size: 12px;
+display: block;
+position: absolute;
+left: 50%;
+transform: translate(-50%, 0);
+border-radius: 6px;
+}
+
+#volume {
+color: white;
+}
+
+#event_date {
+color: white;
+}
+
+.bubble {
+  background: red;
+  display: none;    
+  color: white;    
+  margin-left: 25%;
+  top: 73%;   
+  padding: 10px 20px;    
+  position: absolute;
+  border-radius: 4px;
+  left: 50%;    
+  transform: translateX(-50%);
+  animation: fadeInBubble ease 0.5s;           
+}
+
+.bubble::after {    
+  content: "";
+  position: absolute;    
+  width: 2px;
+  height: 2px;
+  background: red;
+  top: -1px;
+  left: 50%;       
+}
+
+@keyframes fadeInBubble {
+  0% {
+    opacity:0;
+  }
+  100% {
+    opacity:1;
+  }
+}
+
+@keyframes fadeOut {
+  0% {
+    opacity:1;
+  }
+  100% {
+    opacity:0;
+  }
+}
+
+/* cover */
+
+.cover {
+  border-radius: 0%;
+  /* object-fit: fill; */
+  max-width: 101%;
+  height: 100.18%;
+  background-size:cover; /* Ensures the image covers the entire element */
+  background-position: center; /* Centers the image */
+  background-repeat: no-repeat; /* Prevents the image from repeating */
+}
+
+/* headers footers */
+.headers-L { 
+  position: absolute;
+  margin-top: 6%;
+  margin-left: 5%;
+  width: 88%;
+  background-color: grey !important;
+  height: 1px;
+}
+.headers-R {
+  position: absolute;
+  margin-top: 6%;  
+  margin-right: 5%;
+  margin-left: 7%;
+  width: 88%;
+  background-color: grey !important;
+  height: 1px;
+}
+#headers-title-L {
+  position: absolute;
+  margin-top: 6%;
+  font-size: calc(0.7 * var(--u));
+  margin-left: 5%;
+  margin-bottom: -4%;
+  color:grey;
+}
+#headers-title-R {
+  margin-top: 6%;
+  position: absolute; 
+  font-size: calc(0.7 * var(--u));
+  text-align: right;
+  right: 5%;  
+  color: grey;
+}
+#p-footer-L {
+  position: absolute;
+  text-align: center;
+  left: 50%;
+  top: 92.5%;
+  color:grey;
+}
+#p-footer-R {
+  position: absolute;
+  text-align: center;
+  left: 50%;
+  top: 92.5%;
+  color:grey;
+}
+
+/* content */
+#head_content {
+  position: absolute;
+  text-align: center;
+  margin-top: 7%;
+  font-size: calc(0.9 * var(--u));
+  /* margin-left: -7%; */
+  left: 45%;
+  margin-bottom: -4%;
+  color:grey;
+}
+ul.content {
+  list-style-type: none;
+  margin-top: 35%;
+  margin-left: 3%;
+  padding: 0;
+  font-size: calc(0.9 * var(--u));
+  text-align: center;
+  color: #000;
+}
+.content_button {
+  border: none;
+  color: rgb(0, 0, 0);
+  background-color: #FAF7C8;
+  text-decoration: none;
+
+  transition-duration: 0.1s;
+  cursor: pointer;
+}
+.content_button:hover {      
+  color: rgb(38, 113, 225);
+}
+
+/* filler3 */
+.filler3 {
+  font-family: serif;
+  font-style: italic;
+  font-size: calc(1.3 * var(--u));
+  text-align: center;
+}
+#filler3-1 {
+  margin-top: 18%;
+}
+#filler3-2 {
+  margin-top: 40%;
+}
+#filler3-3 {
+  margin-top: 40%;
+}
+.norm {
+  font-style: normal;
+}
+.ital {
+  font-family:'Times New Roman', Times, serif;
+  font-style: italic;
 }
