@@ -146,7 +146,8 @@ img {
   background: rgba(8, 15, 27, 0.7);
   display: none;
   opacity: 0;
-  transition: opacity .9s ease;
+  animation: fadeIn ease 1.9s;
+  transition: opacity 2s ease-in-out;
 }
 
 .overlay_regular_content {
@@ -766,7 +767,7 @@ color: white;
   margin-left: 5%;
   width: 88%;
   background-color: grey !important;
-  height: 1px;
+  height: 0.05vw;
 }
 .headers-R {
   position: absolute;
@@ -775,7 +776,7 @@ color: white;
   margin-left: 7%;
   width: 88%;
   background-color: grey !important;
-  height: 1px;
+  height: 0.05vw;
 }
 #headers-title-L {
   position: absolute;

@@ -1023,7 +1023,7 @@ function makeBook(json_Obj) {
   var entries_count = json_Obj.length;
   // starters are pages coming before the main content, the number of starters is correlated with the Obj length divided by the number of entries per page in one Contents section;
   var n_contents_entries = 15;
-  // also we have to add 2 hard start pages already added in index page + 4 starting fillers = 6
+  // also we have to add 2 hard start pages already added in index page + 4 starting fillers == 6
   var n_starters = (Math.ceil(entries_count / n_contents_entries) + 6);
   // define max number of filler pages to be added after last contents' page, odd and even
   const max_afterfillers_even = 3;
