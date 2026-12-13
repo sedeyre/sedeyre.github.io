@@ -766,7 +766,7 @@ color: white;
   margin-top: 6%;
   margin-left: 5%;
   width: 88%;
-  background-color: grey !important;
+  background-color: rgb(61, 57, 57) !important;
   height: 0.05vw;
 }
 .headers-R {
@@ -775,7 +775,7 @@ color: white;
   margin-right: 5%;
   margin-left: 7%;
   width: 88%;
-  background-color: grey !important;
+  background-color: rgb(61, 57, 57) !important;
   height: 0.05vw;
 }
 #headers-title-L {
