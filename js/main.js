@@ -803,7 +803,7 @@ function drawChart(json_obj) {
   const underYearSpace = 12;
 
   const heightPerYearBlock = (CALENDAR_HEIGHT_MULTIPLIER * cellSize_) + underYearSpace;
-  var estimatedHeight = (numberOfYears * heightPerYearBlock) + 60;
+  var estimatedHeight = (numberOfYears * heightPerYearBlock) + Math.round(cellSize_ * 1.2);
 
   var options = {
 
