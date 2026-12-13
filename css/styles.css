@@ -780,14 +780,14 @@ color: white;
 }
 #headers-title-L {
   position: absolute;
-  margin-top: 6%;
+  margin-top: 7%;
   font-size: calc(0.7 * var(--u));
   margin-left: 5%;
   margin-bottom: -4%;
   color:grey;
 }
 #headers-title-R {
-  margin-top: 6%;
+  margin-top: 7%;
   position: absolute; 
   font-size: calc(0.7 * var(--u));
   text-align: right;
@@ -865,3 +865,51 @@ ul.content {
   font-family:'Times New Roman', Times, serif;
   font-style: italic;
 }
+
+/* ===================== Book on phones ===================== */
+
+/* (1) PORTRAIT screen: the book overlay is rotated by 90deg, so the book opens in landscape.
+       (the class "rotated" is toggled by applyBookOrientation() in main.js) */
+#book_overlay.rotated .book-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vh;              /* width and height are swapped on purpose: after the rotation  */
+  height: 100vw;             /* this box covers exactly the (portrait) screen                */
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-100%);
+}
+#book_overlay.rotated {
+  /* book width = the smaller of: screen height minus room for BACK on both sides,
+     or (screen width - margin) * page ratio */
+  --bw: min(calc(100vh - 170px), calc((100vw - 16px) * 1.41));
+}
+#book_overlay.rotated #book { touch-action: pinch-zoom; }   /* our swipes work, pinch-zoom (to read) still works */
+
+/* (2) Phone held in real LANDSCAPE: same idea, no rotation needed */
+@media (orientation: landscape) and (max-height: 500px) {
+  #book_overlay { --bw: min(calc(100vw - 170px), calc((100vh - 16px) * 1.41)); }
+}
+
+/* in both cases: no slider, BACK sits beside the book (there is spare room there) */
+#book_overlay.rotated .slidecontainer { display: none; }
+#book_overlay.rotated .aspect-inner { position: relative; }
+#book_overlay.rotated .book-back { position: absolute; left: 100%; bottom: 0; margin: 0 0 0 10px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .slidecontainer { display: none; }
+  .aspect-inner { position: relative; }
+  .book-back { position: absolute; left: 100%; bottom: 0; margin: 0 0 0 10px; }
+}
+
+/* same sizes with dynamic viewport units, so the mobile browser's URL bar doesn't cut the book */
+@supports (height: 100dvh) {
+  #book_overlay.rotated .book-wrapper { width: 100dvh; height: 100dvw; }
+  #book_overlay.rotated { --bw: min(calc(100dvh - 170px), calc((100dvw - 16px) * 1.41)); }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #book_overlay { --bw: min(calc(100dvw - 170px), calc((100dvh - 16px) * 1.41)); }
+  }
+}
+
+/* Contents entries are <button>s, which don't inherit the page font size: let them shrink with a small book
+   (stays at the browser default 13.33px on big screens, so desktop looks as before) */
+.content_button { font-size: min(13.333px, calc(1.1 * var(--u))); }

@@ -1367,6 +1367,8 @@ function open_Book_Overlay() {
 
   overlay.style.display = 'flex';
 
+  applyBookOrientation();   // set the layout BEFORE turn.js measures the book
+
   get_Json.then(function (res) {
     if (!book_built) makeBook(res);
     else if (bookNeedsResize) resizeBook();
@@ -1387,3 +1389,61 @@ function close_Book_Overlay() {
     showCalendarHoverLabel();
   }, 900); // matches the 0.9s opacity transition in styles.css
 }
+
+// =====================================================================
+// === BOOK ON PORTRAIT SCREENS: rotated layout + tap/swipe turning ===
+// =====================================================================
+// On a portrait screen the book overlay is rotated by 90deg (see "#book_overlay.rotated" in styles.css).
+// To rotate on touch devices only, use '(orientation: portrait) and (pointer: coarse)'.
+const bookPortraitMQ = window.matchMedia('(orientation: portrait)');
+let bookRotated = false;
+
+function applyBookOrientation() {
+  const overlay = document.getElementById('book_overlay');
+  if (!overlay) return;
+  bookRotated = bookPortraitMQ.matches;
+  overlay.classList.toggle('rotated', bookRotated);
+  if (!book_built) return;
+  if (isBookOverlayVisible()) resizeBook(); else bookNeedsResize = true;
+}
+
+// turn.js reads the pointer position in screen coordinates, so its own dragging / corner peeling
+// goes wrong inside a rotated parent. While rotated we block its mouse/touch handling and
+// turn pages by tap (left/right half of the book) or swipe instead. Slider, BACK and the
+// Contents links still work, because they call turn('page', n) directly.
+function setupBookRotatedControls() {
+  const bookEl = document.getElementById('book');
+  if (!bookEl) return;
+
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel',
+   'mousedown', 'mousemove', 'mouseup', 'mouseover', 'mouseout'].forEach(function (type) {
+    bookEl.addEventListener(type, function (e) { if (bookRotated) e.stopPropagation(); }, true);
+  });
+
+  let start = null;
+  bookEl.addEventListener('pointerdown', function (e) {
+    if (!bookRotated || e.target.closest('button, a, input')) { start = null; return; }
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  bookEl.addEventListener('pointercancel', function () { start = null; });
+  bookEl.addEventListener('pointerup', function (e) {
+    if (!bookRotated || !start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;          // the book's left->right axis runs down the screen
+    start = null;
+    const $book = $('#book');
+    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
+      $book.turn(dy < 0 ? 'next' : 'previous');                    // swipe up = next page
+    } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {           // tap
+      const r = bookEl.getBoundingClientRect();
+      const inFirstHalf = (e.clientY - r.top) / r.height < 0.5;
+      const onCover = $book.turn('page') === 1;
+      $book.turn(inFirstHalf && !onCover ? 'previous' : 'next');
+    }
+  });
+}
+
+if (bookPortraitMQ.addEventListener) bookPortraitMQ.addEventListener('change', applyBookOrientation);
+else bookPortraitMQ.addListener(applyBookOrientation);   // old Safari
+applyBookOrientation();
+setupBookRotatedControls();
